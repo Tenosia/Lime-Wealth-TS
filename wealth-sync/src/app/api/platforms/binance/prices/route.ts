@@ -1,36 +1,36 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/server/auth";
+import { getAuthenticatedSession, errorResponse } from "@/lib/utils/apiUtils";
 
-const BINANCE_API_URL = "https://api.binance.com";
+const BINANCE_API_BASE = "https://api.binance.com/api/v3";
+
+interface BinanceTickerPrice {
+  symbol: string;
+  price: string;
+}
 
 export async function GET() {
   try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { error } = await getAuthenticatedSession();
+    if (error) return error;
 
     // Get ticker prices from Binance (no authentication needed)
-    const response = await fetch(`${BINANCE_API_URL}/api/v3/ticker/price`);
-    
+    const response = await fetch(`${BINANCE_API_BASE}/ticker/price`);
+
     if (!response.ok) {
-      throw new Error(`Binance API error: ${response.statusText}`);
+      return errorResponse(`Binance API error: ${response.statusText}`, response.status);
     }
-    
-    const data = await response.json() as Array<{symbol: string, price: string}>;
-    
-    // Type-safe implementation
-    const prices: Record<string, string> = {};
-    data.forEach((item) => {
-      prices[item.symbol] = item.price;
-    });
-    
+
+    const data = (await response.json()) as BinanceTickerPrice[];
+
+    // Convert to price map
+    const prices = data.reduce<Record<string, string>>((acc, item) => {
+      acc[item.symbol] = item.price;
+      return acc;
+    }, {});
+
     return NextResponse.json(prices);
   } catch (error) {
     console.error("Error fetching Binance prices:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch price data" },
-      { status: 500 }
-    );
+    return errorResponse("Failed to fetch price data");
   }
 }

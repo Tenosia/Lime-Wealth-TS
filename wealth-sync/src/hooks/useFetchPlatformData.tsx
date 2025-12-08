@@ -1,31 +1,43 @@
-import { useState, useEffect, useCallback } from "react";
-import { type Trading212Service } from "@/lib/services/trading212Service";
+import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  type Trading212Service,
+  type Trading212Position,
+} from "@/lib/services/trading212Service";
 import { type BinanceService } from "@/lib/services/binanceService";
-import type { PortfolioItem } from "@/lib/constants/portfolio212";
 import type { Trading212AccountData } from "@/app/api/platforms/trading212/account/res.interface";
 import {
   type BinanceAccountData,
   type BinancePosition,
 } from "@/lib/constants/binanceAccounData.interface";
 
+type PortfolioData = Trading212Position[] | BinancePosition[];
+type AccountData = Trading212AccountData | BinanceAccountData;
+
+interface UseFetchPortfolioDataReturn {
+  portfolio: PortfolioData;
+  accountData: AccountData | null;
+  loading: boolean;
+  error: string | null;
+  lastUpdated: Date | null;
+  refreshData: () => Promise<void>;
+}
+
 /**
  * Hook to fetch portfolio data for a specific platform using the provided service.
- * @param {Trading212Service | BinanceService} service - The service instance to use for fetching data.
- * @param {number} refreshInterval - The interval in milliseconds to refresh the data.
+ * Optimized with proper cleanup and memoization.
  */
 export function useFetchPortfolioData(
-  service: Trading212Service | BinanceService,
+  service: Trading212Service | BinanceService | null,
   refreshInterval = 30000,
-) {
-  const [portfolio, setPortfolio] = useState<
-    PortfolioItem[] | BinancePosition[]
-  >([]);
-  const [accountData, setAccountData] = useState<
-    Trading212AccountData | BinanceAccountData | null
-  >(null);
+): UseFetchPortfolioDataReturn {
+  const [portfolio, setPortfolio] = useState<PortfolioData>([]);
+  const [accountData, setAccountData] = useState<AccountData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+
+  // Use ref to track if component is mounted
+  const isMountedRef = useRef(true);
 
   const fetchData = useCallback(async () => {
     if (!service) {
@@ -35,31 +47,49 @@ export function useFetchPortfolioData(
     }
 
     try {
-      const accountInfo = await service.getAccountInfo();
-      const portfolioData = await service.getPortfolio();
+      // Fetch data in parallel for better performance
+      const [accountInfo, portfolioData] = await Promise.all([
+        service.getAccountInfo(),
+        service.getPortfolio(),
+      ]);
 
-      setAccountData(accountInfo);
-      setPortfolio(portfolioData);
-      setLastUpdated(new Date());
-      setError(null);
+      // Only update state if component is still mounted
+      if (isMountedRef.current) {
+        setAccountData(accountInfo);
+        setPortfolio(portfolioData);
+        setLastUpdated(new Date());
+        setError(null);
+      }
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to fetch portfolio data";
-      setError(errorMessage);
-      console.error(err);
+      if (isMountedRef.current) {
+        const errorMessage =
+          err instanceof Error ? err.message : "Failed to fetch portfolio data";
+        setError(errorMessage);
+        console.error("Portfolio fetch error:", err);
+      }
     } finally {
-      setLoading(false);
+      if (isMountedRef.current) {
+        setLoading(false);
+      }
     }
   }, [service]);
+
+  // Handle mount/unmount
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Initial fetch
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
 
-  // Set up periodic refresh
+  // Set up periodic refresh with cleanup
   useEffect(() => {
-    if (!refreshInterval) return;
+    if (!refreshInterval || refreshInterval <= 0) return;
 
     const intervalId = setInterval(() => {
       void fetchData();

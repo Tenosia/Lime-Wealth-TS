@@ -2,34 +2,19 @@ import type {
   BinanceAccountData,
   BinancePosition,
 } from "../constants/binanceAccounData.interface";
-import { fetchWithRetry } from "../utils/fetchWithRetry";
-
-interface Position {
-  ticker: string;
-  quantity: number;
-  averagePrice: number;
-  currentPrice: number;
-  value: number;
-  fxPpl: number;
-  ppl: number;
-  maxBuy: number;
-  maxSell: number;
-  pieQuantity: number;
-  initialFillDate: string;
-  pnlPercentage: number;
-}
+import { fetchWithRetry } from "../utils/apiUtils";
 
 export class BinanceService {
   constructor(private apiKey: string) {}
 
-  private async fetchFromApi(endpoint: string) {
+  private async fetchFromApi<T>(endpoint: string): Promise<T> {
     const response = await fetchWithRetry(`/api/platforms/binance${endpoint}`, {
       headers: {
         Authorization: this.apiKey,
       },
     });
 
-    return response.json();
+    return response.json() as Promise<T>;
   }
 
   async getPortfolio(): Promise<BinancePosition[]> {
@@ -43,7 +28,7 @@ export class BinanceService {
         parseFloat(balance.free) > 0 || parseFloat(balance.locked) > 0,
     );
 
-    const calculatedPositions = nonZeroBalances
+    return nonZeroBalances
       .map((balance) => {
         const asset = balance.asset;
         const quantity = parseFloat(balance.free) + parseFloat(balance.locked);
@@ -62,19 +47,13 @@ export class BinanceService {
       })
       .filter((position) => position.totalValue > 0)
       .sort((a, b) => b.totalValue - a.totalValue);
-
-    return calculatedPositions;
-  }
-
-  async getPositions(): Promise<Position[]> {
-    return this.fetchFromApi("/positions");
   }
 
   async getPrices(): Promise<Record<string, number>> {
-    return this.fetchFromApi("/prices");
+    return this.fetchFromApi<Record<string, number>>("/prices");
   }
 
-  async getAccountInfo() {
-    return this.fetchFromApi("/account") as Promise<BinanceAccountData>;
+  async getAccountInfo(): Promise<BinanceAccountData> {
+    return this.fetchFromApi<BinanceAccountData>("/account");
   }
 }

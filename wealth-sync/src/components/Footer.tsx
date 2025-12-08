@@ -1,8 +1,16 @@
 import { Routes } from "@/lib/constants/routes";
 import Link from "next/link";
-import React from "react";
+
+const FOOTER_LINKS = [
+  { href: Routes.TERMS, label: "Terms" },
+  { href: Routes.PRIVACY, label: "Privacy" },
+  { href: Routes.CONTACT, label: "Contact" },
+  { href: Routes.DOCS, label: "Docs" },
+] as const;
 
 const Footer = () => {
+  const currentYear = new Date().getFullYear();
+
   return (
     <footer className="w-full border-t py-6 md:py-0">
       <div className="mx-4 flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
@@ -11,34 +19,19 @@ const Footer = () => {
           <span className="text-green-800 dark:text-green-600">Sync</span>
         </div>
         <p className="text-muted-foreground text-center text-sm leading-loose md:text-left">
-          © 2023 WealthSync. All rights reserved.
+          © {currentYear} WealthSync. All rights reserved.
         </p>
-        <div className="flex gap-4">
-          <Link
-            href={Routes.TERMS}
-            className="text-muted-foreground hover:text-foreground text-sm"
-          >
-            Terms
-          </Link>
-          <Link
-            href={Routes.PRIVACY}
-            className="text-muted-foreground hover:text-foreground text-sm"
-          >
-            Privacy
-          </Link>
-          <Link
-            href={Routes.CONTACT}
-            className="text-muted-foreground hover:text-foreground text-sm"
-          >
-            Contact
-          </Link>
-          <Link
-            href={Routes.DOCS}
-            className="text-muted-foreground hover:text-foreground text-sm"
-          >
-            Docs
-          </Link>
-        </div>
+        <nav className="flex gap-4" aria-label="Footer navigation">
+          {FOOTER_LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="text-muted-foreground hover:text-foreground text-sm transition-colors"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </footer>
   );
