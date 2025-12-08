@@ -9,7 +9,7 @@ export const IntegrationPlatformCard = ({
 }) => {
   return (
     <Link
-      href={platform.connetUrl ?? "/"}
+      href={platform.connectUrl ?? "/"}
       className="group relative flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white p-4 transition-all duration-200 hover:scale-105 hover:border-green-500 hover:shadow-lg dark:bg-slate-800"
     >
       {/* Connection Status Indicator */}

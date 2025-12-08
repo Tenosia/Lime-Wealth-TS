@@ -1,66 +1,49 @@
-import { auth } from "@/server/auth";
-import { db } from "@/server/db";
 import { NextResponse } from "next/server";
+import {
+  getAuthenticatedSession,
+  upsertPlatformConnection,
+  errorResponse,
+} from "@/lib/utils/apiUtils";
 
-export async function POST(request: Request) {
-  try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const { apiKey } = await request.json();
-    if (!apiKey) {
-      return NextResponse.json({ error: 'API key is required' }, { status: 400 });
-    }
-
-    // Verify the API key with Trading212
-    const isValid = await verifyTrading212ApiKey(apiKey as string);
-    if (!isValid) {
-      return NextResponse.json({ error: 'Invalid API key' }, { status: 400 });
-    }
-
-    // Store the connection in the database using the new model
-    await db.platformConnection.upsert({
-      where: {
-        userId_platformId: {
-          userId: session.user.id,
-          platformId: 'trading212',
-        },
-      },
-      update: {
-        apiKey: apiKey as string,
-        isConnected: true,
-        updatedAt: new Date(),
-      },
-      create: {
-        userId: session.user.id,
-        platformId: 'trading212',
-        apiKey: apiKey as string,
-        isConnected: true,
-      },
-    });
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Trading212 connection error:', error);
-    return NextResponse.json(
-      { error: 'Failed to connect to Trading212' },
-      { status: 500 }
-    );
-  }
-}
+const TRADING212_API_BASE = "https://live.trading212.com/api/v0";
 
 async function verifyTrading212ApiKey(apiKey: string): Promise<boolean> {
   try {
-    const response = await fetch('https://live.trading212.com/api/v0/equity/account/info', {
+    const response = await fetch(`${TRADING212_API_BASE}/equity/account/info`, {
       headers: {
-        'Authorization': apiKey,
+        Authorization: apiKey,
       },
     });
     return response.ok;
   } catch (error) {
-    console.error('Error verifying Trading212 API key:', error);
+    console.error("Error verifying Trading212 API key:", error);
     return false;
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { session, error } = await getAuthenticatedSession();
+    if (error) return error;
+
+    const body = (await request.json()) as { apiKey?: string };
+    const { apiKey } = body;
+
+    if (!apiKey) {
+      return errorResponse("API key is required", 400);
+    }
+
+    // Verify the API key with Trading212
+    const isValid = await verifyTrading212ApiKey(apiKey);
+    if (!isValid) {
+      return errorResponse("Invalid API key", 400);
+    }
+
+    await upsertPlatformConnection(session!.user.id, "trading212", apiKey);
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Trading212 connection error:", error);
+    return errorResponse("Failed to connect to Trading212");
   }
 }

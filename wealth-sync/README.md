@@ -1,120 +1,149 @@
-# 🛠 Technical Implementation
+# Technical Documentation
 
-## Create T3 App
+## Architecture Overview
 
-This is a [T3 Stack](https://create.t3.gg/) project bootstrapped with `create-t3-app`.
+This is a T3 Stack project built with:
+- **Next.js 15** with App Router
+- **NextAuth.js v5** for authentication
+- **Prisma** for database ORM
+- **TailwindCSS v4** for styling
+- **TypeScript** for type safety
 
-## What's next? How do I make an app with this?
+## Project Structure
 
-We try to keep this project as simple as possible, so you can start with just the scaffolding we set up for you, and add additional things later when they become necessary.
-
-If you are not familiar with the different technologies used in this project, please refer to the respective docs. If you still are in the wind, please join our [Discord](https://t3.gg/discord) and ask for help.
-
-- [Next.js](https://nextjs.org)
-- [NextAuth.js](https://next-auth.js.org)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
-- [tRPC](https://trpc.io)
-
-
-### Tech Stack
-- **Framework**: Next.js 14 with App Router
-- **Authentication**: NextAuth.js v5 with Facebook, GitHub, and Discord providers
-- **Database**: Prisma ORM with PostgreSQL
-- **Styling**: TailwindCSS with shadcn/ui components
-- **State Management**: React Hooks + Context
-- **Deployment**: Vercel
-- **UI Components**: 
-  - shadcn/ui for core components
-  - Radix UI for primitive components
-  - Sonner for toast notifications
-  - Lucide for icons
-
-### Project Structure
 ```
-wealth-sync/
-├── src/
-│   ├── app/           # Next.js App Router pages
-│   ├── components/    # React components
-│   ├── lib/          # Utility functions and constants
-│   ├── server/       # Server-side code
-│   └── styles/       # Global styles and Tailwind config
-├── prisma/           # Database schema and migrations
-└── public/           # Static assets
+src/
+├── app/                    # Next.js App Router
+│   ├── api/                # API routes
+│   │   ├── auth/           # NextAuth endpoints
+│   │   └── platforms/      # Platform-specific APIs
+│   │       ├── binance/    # Binance integration
+│   │       ├── trading212/ # Trading212 integration
+│   │       └── connections/# Platform connections
+│   ├── auth/               # Auth pages (login, register)
+│   ├── dashboard/          # Main dashboard
+│   ├── connect/            # Platform connection pages
+│   └── ...                 # Other pages
+├── components/
+│   ├── Dashboard/          # Dashboard components
+│   ├── ui/                 # shadcn/ui components
+│   └── ...                 # Other components
+├── hooks/
+│   ├── useFetchPlatformData.tsx    # Portfolio data fetching
+│   └── useCalculatePortfolioMetrics.tsx # Portfolio calculations
+├── lib/
+│   ├── constants/          # App constants and enums
+│   ├── contexts/           # React contexts
+│   ├── services/           # Platform service classes
+│   └── utils/              # Utility functions
+└── server/
+    ├── auth/               # Auth configuration
+    └── db.ts               # Prisma client
 ```
 
-## 🚀 Getting Started
+## Key Concepts
+
+### Platform Services
+
+Platform services (`Trading212Service`, `BinanceService`) handle API communication:
+
+```typescript
+const service = new Trading212Service(apiKey);
+const portfolio = await service.getPortfolio();
+const accountInfo = await service.getAccountInfo();
+```
+
+### API Utilities
+
+Shared utilities in `lib/utils/apiUtils.ts`:
+- `fetchWithRetry`: Handles rate limiting with exponential backoff
+- `getAuthenticatedSession`: Session validation
+- `getPlatformConnection`: Retrieve user's platform connections
+- Rate limiting helpers
+
+### Custom Hooks
+
+- **useFetchPortfolioData**: Fetches and refreshes portfolio data with cleanup
+- **useBinancePortfolioMetrics**: Calculate portfolio metrics for Binance
+- **useGenericPortfolioMetrics**: Generic portfolio calculations
+
+## Database Schema
+
+Key models:
+- **User**: User accounts with auth providers
+- **Account**: OAuth provider accounts
+- **Session**: User sessions
+- **PlatformConnection**: API keys for connected platforms
+
+## Authentication
+
+Supported providers:
+- Credentials (email/password)
+- Discord
+- Google
+- GitHub
+- Facebook
+
+## API Routes
+
+### Platform APIs
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/platforms/connections` | GET | Get user's platform connections |
+| `/api/platforms/trading212/connect` | POST | Connect Trading212 account |
+| `/api/platforms/trading212/portfolio` | GET | Get Trading212 portfolio |
+| `/api/platforms/trading212/account` | GET | Get Trading212 account info |
+| `/api/platforms/binance/connect` | POST | Connect Binance account |
+| `/api/platforms/binance/account` | GET | Get Binance account info |
+| `/api/platforms/binance/prices` | GET | Get Binance ticker prices |
+
+## Development
 
 ### Prerequisites
 - Node.js 18+
 - Yarn package manager
 - PostgreSQL database
 
-### Development Setup
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/wealth-sync.git
-   cd wealth-sync
-   ```
+### Setup
+1. Install dependencies: `yarn install`
+2. Copy `.env.example` to `.env`
+3. Configure environment variables
+4. Run database setup: `yarn db:push`
+5. Start dev server: `yarn dev`
 
-2. Install dependencies:
-   ```bash
-   yarn install
-   ```
+### Scripts
+- `yarn dev`: Development server (Turbopack)
+- `yarn build`: Production build
+- `yarn lint`: ESLint check
+- `yarn lint:fix`: Auto-fix lint issues
+- `yarn format:write`: Format with Prettier
+- `yarn db:studio`: Open Prisma Studio
 
-3. Set up environment variables:
-   ```bash
-   cp .env.example .env
-   ```
-   Fill in the required variables in `.env`
-
-4. Set up the database:
-   ```bash
-   yarn db:push
-   ```
-
-5. Start the development server:
-   ```bash
-   yarn dev
-   ```
-
-### Environment Variables
-Required environment variables:
-- `DATABASE_URL`: PostgreSQL connection string
-- `AUTH_SECRET`: NextAuth secret key
-- `FACEBOOK_CLIENT_ID`: Facebook OAuth client ID
-- `FACEBOOK_CLIENT_SECRET`: Facebook OAuth client secret
-- (See `.env.example` for full list)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a new branch: `git checkout -b feature/your-feature`
-3. Make your changes
-4. Run tests: `yarn test`
-5. Push to your fork: `git push origin feature/your-feature`
-6. Create a Pull Request
+## Best Practices
 
 ### Code Style
-- Use TypeScript for all new code
-- Follow the existing code style
-- Use ESLint and Prettier for code formatting
-- Write tests for new features
+- TypeScript strict mode enabled
+- ESLint + Prettier for consistency
+- Use path aliases (`@/components`, `@/lib`, etc.)
 
-## 📚 Learn More
+### Performance
+- Use `React.memo` for expensive components
+- Leverage `useCallback` and `useMemo` appropriately
+- API calls use `Promise.all` for parallel fetching
+- Rate limiting prevents API abuse
 
-To learn more about the [T3 Stack](https://create.t3.gg/), take a look at the following resources:
+### Security
+- API keys stored encrypted in database
+- Rate limiting on all API routes
+- Session-based authentication
+- Read-only API access to exchanges
 
-- [Documentation](https://create.t3.gg/)
-- [Learn the T3 Stack](https://create.t3.gg/en/faq#what-learning-resources-are-currently-available)
-- [create-t3-app GitHub repository](https://github.com/t3-oss/create-t3-app)
+## Deployment
 
-## How do I deploy this?
+Optimized for Vercel deployment:
+1. Connect repository to Vercel
+2. Configure environment variables
+3. Deploy automatically on push
 
-Follow our deployment guides for [Vercel](https://create.t3.gg/en/deployment/vercel), [Netlify](https://create.t3.gg/en/deployment/netlify) and [Docker](https://create.t3.gg/en/deployment/docker) for more information.
-
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+For other platforms, see the T3 Stack deployment guides.

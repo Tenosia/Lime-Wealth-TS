@@ -1,67 +1,115 @@
-# 💰 Wealth-Sync
+# Wealth-Sync
 
-**Wealth-Sync** is a unified financial dashboard that seamlessly syncs data from multiple stock and crypto exchanges—like **Binance**, **Trading212**, and more—and displays it in a beautifully designed, responsive interface.
+A unified financial dashboard that seamlessly syncs data from multiple stock and crypto exchanges and displays it in a beautifully designed, responsive interface.
 
-<img width="1728" alt="Screenshot 2025-04-20 at 21 13 30" src="https://github.com/user-attachments/assets/b08fb321-ab49-471e-b227-3f9c2a31cfab" />
+Built using the **T3 Stack** (Next.js, TailwindCSS, Prisma), Wealth-Sync offers a full-stack TypeScript experience with blazing-fast performance and type safety from front to back.
 
+## Features
 
-Built using the powerful **T3 Stack** (Next.js, tRPC, TailwindCSS, Prisma), Wealth-Sync offers a full-stack TypeScript experience with blazing-fast performance and type safety from front to back. Hosted on **Vercel** for zero-config deployments and global availability.
+- **Real-Time Market Data**: Pulls live pricing data from multiple sources including Binance and Trading212.
+- **Multi-Exchange Support**: View assets from various platforms in one clean UI.
+- **Beautifully Crafted UI**: Minimal, modern, and responsive design using TailwindCSS.
+- **Powered by the T3 Stack**: Type-safe, scalable architecture with Prisma ORM.
+- **Secure Authentication**: Multiple auth providers including credentials, Google, GitHub, Facebook, and Discord.
+- **Portfolio Analytics**: Track performance, view allocations, and monitor profit/loss.
 
-## ✨ Features
+## Tech Stack
 
-- 🔄 **Real-Time Market Data**  
-  Pulls live pricing data from sources like Binance (more to come).
+- **Framework**: Next.js 15 with App Router
+- **Authentication**: NextAuth.js v5 with multiple providers
+- **Database**: Prisma ORM with PostgreSQL
+- **Styling**: TailwindCSS v4 with shadcn/ui components
+- **State Management**: React Hooks + Context
+- **UI Components**:
+  - shadcn/ui for core components
+  - Radix UI for primitive components
+  - Sonner for toast notifications
+  - Lucide for icons
 
-- 📊 **Multi-Exchange Support**  
-  View assets from various platforms in one clean UI.
+## Quick Start
 
-- 🎨 **Beautifully Crafted UI**  
-  Minimal, modern, and responsive design using TailwindCSS.
+1. Clone the repository
+2. Install dependencies:
+   ```bash
+   cd wealth-sync
+   yarn install
+   ```
+3. Set up environment variables (copy `.env.example` to `.env` and fill in values)
+4. Set up the database:
+   ```bash
+   yarn db:push
+   ```
+5. Start the development server:
+   ```bash
+   yarn dev
+   ```
 
-- ⚡ **Powered by the T3 Stack**  
-  Type-safe, scalable architecture with tRPC and Prisma.
+## Environment Variables
 
-- ☁️ **Deployed on Vercel**  
-  Fast, serverless, and auto-scaling deployments.
+Required environment variables:
+- `DATABASE_URL`: PostgreSQL connection string
+- `AUTH_SECRET`: NextAuth secret key
+- `AUTH_DISCORD_ID` / `AUTH_DISCORD_SECRET`: Discord OAuth credentials
+- `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`: GitHub OAuth credentials
+- `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`: Facebook OAuth credentials
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`: Google OAuth credentials (optional)
 
-## 🚀 Quick Start
+## Project Structure
 
-1. Visit [Wealth Sync App](https://wealth-sync-lime.vercel.app/)
-2. Sign up using your preferred authentication method
-3. Connect your exchange accounts
-4. Start tracking your portfolio in real-time
+```
+wealth-sync/
+├── src/
+│   ├── app/           # Next.js App Router pages and API routes
+│   ├── components/    # React components
+│   ├── hooks/         # Custom React hooks
+│   ├── lib/           # Utility functions, constants, and services
+│   └── server/        # Server-side code (auth, db)
+├── prisma/            # Database schema and migrations
+└── public/            # Static assets
+```
 
-## 🔗 Links
+## Available Scripts
 
-- [Documentation](https://wealth-sync.vercel.app/docs)
-<!-- - [Live Demo](https://wealth-sync.vercel.app) -->
-- [Report Bug](https://github.com/boyank95/wealth-sync/issues)
+- `yarn dev` - Start development server with Turbopack
+- `yarn build` - Build for production
+- `yarn start` - Start production server
+- `yarn lint` - Run ESLint
+- `yarn lint:fix` - Fix ESLint errors
+- `yarn format:check` - Check code formatting
+- `yarn format:write` - Format code with Prettier
+- `yarn db:push` - Push schema changes to database
+- `yarn db:studio` - Open Prisma Studio
 
----
+## Supported Platforms
 
-## 🛠 Tech Stack
+Currently integrated:
+- Trading212
+- Binance
 
-- [Next.js](https://nextjs.org/)  
-- [tRPC](https://trpc.io/)  
-- [TailwindCSS](https://tailwindcss.com/)  
-- [Prisma](https://prisma.io/)  
-- [TypeScript](https://www.typescriptlang.org/)  
-- [Vercel](https://vercel.com/) for deployment  
+Coming soon:
+- eToro
+- Crypto.com
+- Coinbase
+- MetaMask
+- Interactive Brokers
+- Robinhood
+- Takion
 
----
+## Contributing
 
-## 📦 Local Development
+1. Fork the repository
+2. Create a new branch: `git checkout -b feature/your-feature`
+3. Make your changes
+4. Run lint and format checks
+5. Push to your fork: `git push origin feature/your-feature`
+6. Create a Pull Request
 
-```bash
-# 1. Clone the repo
-git clone https://github.com/BoyanK95/wealth-sync.git
-cd wealth-sync
+### Code Style
 
-# 2. Install dependencies
-yarn install
+- Use TypeScript for all new code
+- Follow the existing code style
+- Use ESLint and Prettier for code formatting
 
-# 3. Apply migrations to the database
-yarn prisma migrate dev
+## License
 
-# 4. Start the dev server
-yarn dev
+This project is licensed under the MIT License.
